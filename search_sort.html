@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm Complexity Visualizer v7 - Web Edition</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --panel-bg: #ffffff;
+            --border-color: #d1d5db;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --accent-red: #c0392b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 15px;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+
+        /* Controls Group */
+        fieldset {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 15px;
+            margin: 0;
+        }
+
+        legend {
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0 5px;
+        }
+
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        select, input[type="number"] {
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        input[type="number"] {
+            width: 70px;
+        }
+
+        button {
+            padding: 5px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #f9fafb;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background 0.15s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #e5e7eb;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #btn-run {
+            background-color: #ccffcc;
+            border-color: #86efac;
+        }
+        #btn-run:hover:not(:disabled) {
+            background-color: #bbf7d0;
+        }
+
+        #btn-stop {
+            background-color: #ffcccc;
+            border-color: #fca5a5;
+        }
+        #btn-stop:hover:not(:disabled) {
+            background-color: #fecaca;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background: #f9f9f9;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .complexity-badge {
+            font-weight: bold;
+            color: var(--accent-red);
+            font-size: 0.95rem;
+        }
+
+        .algo-desc {
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        /* Canvas Area */
+        .canvas-container {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            min-height: 450px;
+        }
+
+        .canvas-wrapper {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            background: #e5e7eb;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* Modal for Benchmark */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .modal h3 { margin-top: 0; }
+        .modal pre {
+            background: #f3f4f6;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Controls -->
+    <fieldset>
+        <legend>Controls</legend>
+        <div class="control-row">
+            <label>Algo 1:
+                <select id="algo1"></select>
+            </label>
+            <label>
+                <input type="checkbox" id="race-mode"> Race Mode
+            </label>
+            <label>Algo 2:
+                <select id="algo2" disabled></select>
+            </label>
+        </div>
+
+        <div class="control-row">
+            <label>Data:
+                <select id="data-type">
+                    <option value="Random">Random</option>
+                    <option value="Sorted">Sorted</option>
+                    <option value="Reversed">Reversed</option>
+                    <option value="Nearly Sorted">Nearly Sorted</option>
+                    <option value="Few Unique">Few Unique</option>
+                </select>
+            </label>
+            <label>Size:
+                <input type="number" id="data-size" value="50" min="5" max="500">
+            </label>
+            <label>Speed:
+                <input type="range" id="speed" min="1" max="100" value="50">
+            </label>
+            <label>
+                <input type="checkbox" id="rainbow-mode" checked> Rainbow
+            </label>
+        </div>
+
+        <div class="control-row">
+            <button id="btn-generate">Generate</button>
+            <button id="btn-run">► Visual Run</button>
+            <button id="btn-stop">■ STOP</button>
+            <span>|</span>
+            <button id="btn-benchmark">Benchmark (50 Runs)</button>
+        </div>
+    </fieldset>
+
+    <!-- Info Panel -->
+    <div class="info-panel">
+        <span class="complexity-badge" id="lbl-complexity"></span>
+        <span class="algo-desc" id="lbl-desc"></span>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="canvas-container">
+        <div class="canvas-wrapper" id="wrap1">
+            <canvas id="canv1"></canvas>
+        </div>
+        <div class="canvas-wrapper" id="wrap2" style="display: none;">
+            <canvas id="canv2"></canvas>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="lbl-status">Ready</div>
+</div>
+
+<!-- Benchmark Result Modal -->
+<div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+        <h3>Benchmark Results</h3>
+        <pre id="modal-content"></pre>
+        <div class="modal-actions">
+            <button id="btn-close-modal">OK</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const ALGO_DESCRIPTIONS = {
+    "Linear Search": ["O(N)", "Iterates sequentially. Best case is O(1) if target is first."],
+    "Binary Search": ["O(log N)", "Divides search space in half. Requires SORTED data."],
+    "Insertion Sort": ["O(N²)", "Builds sorted list one item at a time. Fast on 'Nearly Sorted' data."],
+    "Bubble Sort": ["O(N²)", "Swaps adjacent elements repeatedly. Very slow on reversed data."],
+    "Merge Sort": ["O(N log N)", "Recursive. Shows 'Auxiliary View' at top (Left/Right copies)."],
+    "Quick Sort": ["O(N log N)", "Partitioning logic. Fastest in practice, but sensitive to pivot choice."],
+    "Bogo Sort": ["O((N+1)!)", "Randomly shuffles until sorted. A joke algorithm."],
+    "Dictator Sort": ["O(N)", "Iterates once. Eliminates any element out of order. 100% Efficient."]
+};
+
+// State
+let data1 = [];
+let data2 = [];
+let running = false;
+let animTimeout = null;
+let gens = [];
+let statusMsgs = ["", ""];
+const BENCHMARK_RUNS = 50;
+
+// DOM Elements
+const elAlgo1 = document.getElementById("algo1");
+const elAlgo2 = document.getElementById("algo2");
+const elRace = document.getElementById("race-mode");
+const elDataType = document.getElementById("data-type");
+const elSize = document.getElementById("data-size");
+const elSpeed = document.getElementById("speed");
+const elRainbow = document.getElementById("rainbow-mode");
+const elBtnGen = document.getElementById("btn-generate");
+const elBtnRun = document.getElementById("btn-run");
+const elBtnStop = document.getElementById("btn-stop");
+const elBtnBench = document.getElementById("btn-benchmark");
+const elComplexity = document.getElementById("lbl-complexity");
+const elDesc = document.getElementById("lbl-desc");
+const elStatus = document.getElementById("lbl-status");
+const wrap2 = document.getElementById("wrap2");
+const canv1 = document.getElementById("canv1");
+const canv2 = document.getElementById("canv2");
+
+// Initialize Dropdowns
+Object.keys(ALGO_DESCRIPTIONS).forEach((name, idx) => {
+    const opt1 = new Option(name, name);
+    const opt2 = new Option(name, name);
+    elAlgo1.add(opt1);
+    elAlgo2.add(opt2);
+});
+elAlgo1.selectedIndex = 4; // Merge Sort
+elAlgo2.selectedIndex = 3; // Bubble Sort
+
+// Resize Canvases sharply for high-DPI screens
+function resizeCanvases() {
+    [canv1, canv2].forEach(c => {
+        if (c.offsetParent === null) return;
+        const rect = c.parentElement.getBoundingClientRect();
+        c.width = rect.width;
+        c.height = rect.height;
+    });
+    redrawCurrent();
+}
+window.addEventListener("resize", resizeCanvases);
+
+// UI Updates
+function updateInfoPanel() {
+    const algo = elAlgo1.value;
+    const [comp, desc] = ALGO_DESCRIPTIONS[algo];
+    elComplexity.textContent = `${algo} [${comp}]`;
+    elDesc.textContent = desc;
+}
+
+function onModeChange() {
+    stopVisual();
+    if (elRace.checked) {
+        elAlgo2.disabled = false;
+        wrap2.style.display = "flex";
+    } else {
+        elAlgo2.disabled = true;
+        wrap2.style.display = "none";
+    }
+    resizeCanvases();
+    generateData();
+}
+
+// Data Generation
+function getDataByType(n, dtype) {
+    let data = Array.from({ length: n }, (_, i) => i + 1);
+    if (dtype === "Random") {
+        for (let i = data.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [data[i], data[j]] = [data[j], data[i]];
+        }
+    } else if (dtype === "Reversed") {
+        data.reverse();
+    } else if (dtype === "Nearly Sorted") {
+        const swaps = Math.max(1, Math.floor(n / 10));
+        for (let s = 0; s < swaps; s++) {
+            const i = Math.floor(Math.random() * n);
+            const j = Math.floor(Math.random() * n);
+            [data[i], data[j]] = [data[j], data[i]];
+        }
+    } else if (dtype === "Few Unique") {
+        const uniqueCount = Math.max(1, Math.floor(n / 5));
+        data = Array.from({ length: n }, (_, i) => ((i % uniqueCount) + 1) * Math.floor(n / uniqueCount));
+        for (let i = data.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [data[i], data[j]] = [data[j], data[i]];
+        }
+    }
+    return data;
+}
+
+function generateData() {
+    stopVisual();
+    let n = parseInt(elSize.value, 10);
+    if (isNaN(n) || n < 2) return;
+
+    let dtype = elDataType.value;
+    const alg1 = elAlgo1.value;
+    const alg2 = elAlgo2.value;
+
+    if (alg1.includes("Binary") || (elRace.checked && alg2.includes("Binary"))) {
+        if (dtype !== "Sorted") {
+            dtype = "Sorted";
+            elDataType.value = "Sorted";
+            elStatus.textContent = "Binary Search requires sorted data.";
+        }
+    }
+
+    data1 = getDataByType(n, dtype);
+    if (elRace.checked) {
+        data2 = [...data1];
+    }
+    redrawCurrent();
+}
+
+// Colors & Drawing
+function hsvToHex(h, s, v) {
+    let r, g, b;
+    const i = Math.floor(h * 6);
+    const f = h * 6 - i;
+    const p = v * (1 - s);
+    const q = v * (1 - f * s);
+    const t = v * (1 - (1 - f) * s);
+    switch (i % 6) {
+        case 0: r = v; g = t; b = p; break;
+        case 1: r = q; g = v; b = p; break;
+        case 2: r = p; g = v; b = t; break;
+        case 3: r = p; g = q; b = v; break;
+        case 4: r = t; g = p; b = v; break;
+        case 5: r = v; g = p; b = q; break;
+    }
+    const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function getColor(val, maxVal, active = false, special = false, finished = false) {
+    if (elRainbow.checked) {
+        if (active) return "#000000";
+        if (special) return "#FF00FF";
+        const hue = (val / maxVal) * 0.7;
+        return hsvToHex(hue, 0.8, 0.9);
+    } else {
+        if (finished) return "#2ecc71";
+        if (active) return "#e74c3c";
+        if (special) return "#f1c40f";
+        return "#3498db";
+    }
+}
+
+function draw(canvas, data, active = [], special = [], finished = false, auxData = null) {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!data || data.length === 0) return;
+
+    const maxVal = Math.max(...data, 1);
+    let drawH = h;
+    let yOffset = 0;
+
+    // Split Screen Aux View for Merge Sort
+    if (auxData) {
+        const auxH = h * 0.30;
+        const mainH = h * 0.70;
+        yOffset = auxH;
+        drawH = mainH;
+
+        ctx.fillStyle = "#eeeeee";
+        ctx.fillRect(0, 0, w, auxH);
+
+        ctx.fillStyle = "#555555";
+        ctx.font = "italic 11px Arial";
+        ctx.fillText("Temporary Memory (Auxiliary Lists)", 8, 14);
+
+        const drawMiniBar = (arr, startX, endX, highlightIdx, isActiveSide) => {
+            if (!arr || arr.length === 0) return;
+            const barW = (endX - startX) / arr.length;
+            arr.forEach((val, i) => {
+                const x0 = startX + i * barW;
+                const barH = (val / maxVal) * (auxH - 20);
+                const y0 = auxH - barH;
+
+                ctx.fillStyle = (isActiveSide && i === highlightIdx) ? "#e74c3c" : "#bdc3c7";
+                ctx.fillRect(x0, y0, Math.max(1, barW - 0.5), barH);
+            });
+        };
+
+        const { L, R, side, idx } = auxData;
+        drawMiniBar(L, 10, w / 2 - 5, side === 'L' ? idx : -1, side === 'L');
+        drawMiniBar(R, w / 2 + 5, w - 10, side === 'R' ? idx : -1, side === 'R');
+    }
+
+    // Main Array
+    const barW = w / data.length;
+    const activeSet = new Set(active);
+    const specialSet = new Set(special);
+
+    data.forEach((val, i) => {
+        const x0 = i * barW;
+        const barH = (val / maxVal) * (drawH - 10);
+        const y0 = (drawH + yOffset) - barH;
+
+        ctx.fillStyle = getColor(val, maxVal, activeSet.has(i), specialSet.has(i), finished);
+        ctx.fillRect(x0, y0, Math.ceil(barW), barH);
+    });
+}
+
+function redrawCurrent() {
+    if (running) return;
+    draw(canv1, data1);
+    if (elRace.checked) {
+        draw(canv2, data2);
+    }
+}
+
+// ==========================================
+// ALGORITHM GENERATORS
+// ==========================================
+function range(start, end) {
+    const arr = [];
+    for (let i = start; i < end; i++) arr.push(i);
+    return arr;
+}
+
+function* genLinear(data) {
+    const target = data[Math.floor(Math.random() * data.length)];
+    let count = 0;
+    for (let i = 0; i < data.length; i++) {
+        count++;
+        yield [[i], [], `Searching for ${target} | Checking Index: ${i} | Ops: ${count}`];
+        if (data[i] === target) {
+            yield [[], [i], `Found ${target} at Index ${i} in ${count} Operations!`];
+            return;
+        }
+    }
+    yield [[], [], `Value ${target} not found`];
+}
+
+function* genBinary(data) {
+    const target = data[Math.floor(Math.random() * data.length)];
+    let l = 0, r = data.length - 1, count = 0;
+    while (l <= r) {
+        count++;
+        const mid = Math.floor((l + r) / 2);
+        yield [[mid], range(l, r + 1), `Searching ${target} | Range [${l}, ${r}] | Ops: ${count}`];
+        if (data[mid] === target) {
+            yield [[], [mid], `Found ${target} at Index ${mid} in ${count} Ops!`];
+            return;
+        } else if (data[mid] < target) {
+            l = mid + 1;
+        } else {
+            r = mid - 1;
+        }
+    }
+    yield [[], [], "Not found"];
+}
+
+function* genInsertion(data) {
+    let count = 0;
+    for (let i = 1; i < data.length; i++) {
+        let j = i;
+        while (j > 0 && data[j - 1] > data[j]) {
+            count++;
+            [data[j], data[j - 1]] = [data[j - 1], data[j]];
+            yield [[j, j - 1], range(0, i + 1), `Insertion Sort | Swapping | Ops: ${count}`];
+            j--;
+        }
+        yield [[j], range(0, i + 1), `Insertion Sort | Placed | Ops: ${count}`];
+    }
+    yield [[], [], `Insertion Sort Complete | Ops: ${count}`];
+}
+
+function* genBubble(data) {
+    const n = data.length;
+    let count = 0;
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            count++;
+            yield [[j, j + 1], [], `Bubble Sort | Ops: ${count}`];
+            if (data[j] > data[j + 1]) {
+                [data[j], data[j + 1]] = [data[j + 1], data[j]];
+                yield [[j, j + 1], [], `Bubble Sort | Swap | Ops: ${count}`];
+            }
+        }
+    }
+    yield [[], [], `Bubble Sort Complete | Ops: ${count}`];
+}
+
+function* genMerge(data) {
+    let ops = 0;
+    function* mergeRec(l, r) {
+        if (l < r) {
+            const mid = Math.floor((l + r) / 2);
+            yield* mergeRec(l, mid);
+            yield* mergeRec(mid + 1, r);
+
+            const L = data.slice(l, mid + 1);
+            const R = data.slice(mid + 1, r + 1);
+
+            yield [[l, r], range(l, r + 1), "Merge Sort | Splitting", { L: [...L], R: [...R], side: null, idx: -1 }];
+
+            let i = 0, j = 0, k = l;
+            while (i < L.length && j < R.length) {
+                ops++;
+                if (L[i] <= R[j]) {
+                    yield [[k], range(l, r + 1), "Merge Sort | Taking from Left", { L: [...L], R: [...R], side: 'L', idx: i }];
+                    data[k] = L[i++];
+                } else {
+                    yield [[k], range(l, r + 1), "Merge Sort | Taking from Right", { L: [...L], R: [...R], side: 'R', idx: j }];
+                    data[k] = R[j++];
+                }
+                k++;
+            }
+            while (i < L.length) {
+                ops++;
+                yield [[k], range(l, r + 1), "Merge Sort | Copying Left", { L: [...L], R: [...R], side: 'L', idx: i }];
+                data[k++] = L[i++];
+            }
+            while (j < R.length) {
+                ops++;
+                yield [[k], range(l, r + 1), "Merge Sort | Copying Right", { L: [...L], R: [...R], side: 'R', idx: j }];
+                data[k++] = R[j++];
+            }
+        }
+    }
+    yield* mergeRec(0, data.length - 1);
+    yield [[], [], `Merge Sort Complete | Ops: ${ops}`];
+}
+
+function* genQuick(data) {
+    let ops = 0;
+    function* quickRec(low, high) {
+        if (low < high) {
+            const pivot = data[high];
+            let i = low - 1;
+            for (let j = low; j < high; j++) {
+                ops++;
+                yield [[j, high], range(low, high + 1), `Quick Sort | Pivot ${pivot} | Ops: ${ops}`];
+                if (data[j] <= pivot) {
+                    i++;
+                    [data[i], data[j]] = [data[j], data[i]];
+                    yield [[i, j], range(low, high + 1), `Quick Sort | Swap | Ops: ${ops}`];
+                }
+            }
+            [data[i + 1], data[high]] = [data[high], data[i + 1]];
+            yield [[i + 1], [], `Quick Sort | Pivot Placed`];
+            const pi = i + 1;
+            yield* quickRec(low, pi - 1);
+            yield* quickRec(pi + 1, high);
+        }
+    }
+    yield* quickRec(0, data.length - 1);
+    yield [[], [], `Quick Sort Complete | Ops: ${ops}`];
+}
+
+function* genBogo(data) {
+    let count = 0;
+    const isSorted = arr => arr.every((v, i) => i === 0 || arr[i - 1] <= v);
+    while (!isSorted(data)) {
+        count++;
+        for (let i = data.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [data[i], data[j]] = [data[j], data[i]];
+        }
+        yield [[], [], `Bogo Sort | Shuffling... | Ops: ${count}`];
+    }
+    yield [[], [], `Bogo Sort | Sorted! | Ops: ${count}`];
+}
+
+function* genDictator(data) {
+    let i = 1, count = 0;
+    while (i < data.length) {
+        count++;
+        yield [[i, i - 1], [], `Dictator Sort | Checking | Ops: ${count}`];
+        if (data[i] < data[i - 1]) {
+            const eliminated = data[i];
+            yield [[i], [], `Dictator Sort | Element ${eliminated} Deleted!`];
+            data.splice(i, 1);
+        } else {
+            i++;
+        }
+    }
+    yield [[], [], `Dictator Sort Complete | Survivors: ${data.length}`];
+}
+
+function getGenerator(name, data) {
+    switch (name) {
+        case "Linear Search": return genLinear(data);
+        case "Binary Search": return genBinary(data);
+        case "Insertion Sort": return genInsertion(data);
+        case "Bubble Sort": return genBubble(data);
+        case "Merge Sort": return genMerge(data);
+        case "Quick Sort": return genQuick(data);
+        case "Bogo Sort": return genBogo(data);
+        case "Dictator Sort": return genDictator(data);
+        default: return null;
+    }
+}
+
+// ==========================================
+// ANIMATION LOOP
+// ==========================================
+function startVisual() {
+    if (running) return;
+    if (data1.length === 0) generateData();
+
+    gens = [];
+    statusMsgs = ["", ""];
+
+    gens.push({ gen: getGenerator(elAlgo1.value, data1), canv: canv1, data: data1, done: false });
+    if (elRace.checked) {
+        gens.push({ gen: getGenerator(elAlgo2.value, data2), canv: canv2, data: data2, done: false });
+    }
+
+    running = true;
+    elBtnRun.disabled = true;
+    animate();
+}
+
+function stopVisual() {
+    running = false;
+    elBtnRun.disabled = false;
+    if (animTimeout) clearTimeout(animTimeout);
+}
+
+function animate() {
+    if (!running) return;
+
+    const speed = parseInt(elSpeed.value, 10);
+    const stepsPerFrame = speed > 90 ? (speed - 90) * 10 : 1;
+    let allDone = true;
+
+    gens.forEach((item, index) => {
+        if (!item.done) {
+            let active = [], special = [], auxData = null;
+
+            for (let s = 0; s < stepsPerFrame; s++) {
+                const res = item.gen.next();
+                if (res.done) {
+                    item.done = true;
+                    break;
+                }
+                active = res.value[0];
+                special = res.value[1];
+                statusMsgs[index] = res.value[2];
+                auxData = res.value[3] || null;
+                allDone = false;
+            }
+
+            if (item.done) {
+                draw(item.canv, item.data, [], [], true);
+            } else {
+                draw(item.canv, item.data, active, special, false, auxData);
+            }
+        }
+    });
+
+    elStatus.textContent = elRace.checked
+        ? `${statusMsgs[0]}   ||   ${statusMsgs[1]}`
+        : statusMsgs[0];
+
+    if (allDone) {
+        stopVisual();
+    } else {
+        const delay = speed > 90 ? 1 : Math.floor(200 / speed);
+        animTimeout = setTimeout(animate, delay);
+    }
+}
+
+// ==========================================
+// BENCHMARKING (Reuses generators headlessly)
+// ==========================================
+function runBenchmark() {
+    const n = parseInt(elSize.value, 10);
+    if (isNaN(n) || n < 2) return;
+
+    const algo = elAlgo1.value;
+    const dtype = elDataType.value;
+
+    if (algo === "Bogo Sort" && n > 9) {
+        alert("Bogo Sort benchmark is capped at size 9 to prevent browser freeze.");
+        return;
+    }
+
+    stopVisual();
+    elStatus.textContent = `Benchmarking ${algo}...`;
+
+    // Defer slightly so UI updates status bar first
+    setTimeout(() => {
+        const counts = [];
+        const startT = performance.now();
+
+        for (let r = 0; r < BENCHMARK_RUNS; r++) {
+            const d = getDataByType(n, dtype);
+            const gen = getGenerator(algo, d);
+            let ops = 0;
+            while (!gen.next().done) {
+                ops++;
+            }
+            counts.push(ops);
+        }
+
+        const totalSec = ((performance.now() - startT) / 1000).toFixed(3);
+        const avgOps = Math.round(counts.reduce((a, b) => a + b, 0) / counts.length);
+        const minOps = Math.min(...counts);
+        const maxOps = Math.max(...counts);
+
+        document.getElementById("modal-content").textContent =
+            `Algorithm:   ${algo}\n` +
+            `Data Type:   ${dtype} (N = ${n})\n` +
+            `Runs:        ${BENCHMARK_RUNS}\n` +
+            `Average Ops: ${avgOps.toLocaleString()}\n` +
+            `Min / Max:   ${minOps.toLocaleString()} / ${maxOps.toLocaleString()}\n` +
+            `Total Time:  ${totalSec}s`;
+
+        document.getElementById("modal-backdrop").style.display = "flex";
+        elStatus.textContent = "Benchmark Complete.";
+    }, 20);
+}
+
+// Event Listeners
+elAlgo1.addEventListener("change", () => { updateInfoPanel(); generateData(); });
+elAlgo2.addEventListener("change", generateData);
+elRace.addEventListener("change", onModeChange);
+elDataType.addEventListener("change", generateData);
+elRainbow.addEventListener("change", redrawCurrent);
+elBtnGen.addEventListener("click", generateData);
+elBtnRun.addEventListener("click", startVisual);
+elBtnStop.addEventListener("click", stopVisual);
+elBtnBench.addEventListener("click", runBenchmark);
+document.getElementById("btn-close-modal").addEventListener("click", () => {
+    document.getElementById("modal-backdrop").style.display = "none";
+});
+
+// Boot
+updateInfoPanel();
+onModeChange();
+</script>
+</body>
+</html>
